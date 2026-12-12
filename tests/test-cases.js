@@ -2130,6 +2130,33 @@ var UNPARSE_TESTS = [
 		expected: '0\r\nhello'
 	},
 	{
+		description: "Treats null and undefined rows as empty rows",
+		notes: "Regression test for issue #1221: unparse threw a TypeError when a whole row was null or undefined",
+		input: [{a: 1}, null, {a: 2}, undefined],
+		expected: 'a\r\n1\r\n\r\n2\r\n'
+	},
+	{
+		description: "Treats null and undefined rows as empty rows without a header",
+		input: [[1, 2], null, [3, 4], undefined],
+		expected: '1,2\r\n\r\n3,4\r\n'
+	},
+	{
+		description: "Treats a null first row as an empty row",
+		input: [null, {a: 1}],
+		expected: 'a\r\n\r\n1'
+	},
+	{
+		description: "Treats null rows in fields/data input as empty rows",
+		input: {fields: ['a'], data: [{a: 1}, null]},
+		expected: 'a\r\n1\r\n'
+	},
+	{
+		description: "Skips null and undefined rows when skipEmptyLines is true",
+		input: [{a: 1}, null, {a: 2}],
+		config: {skipEmptyLines: true},
+		expected: 'a\r\n1\r\n2'
+	},
+	{
 		description: "Returns empty rows when empty rows are passed and skipEmptyLines is false with headers",
 		input: [{a: null, b: ' '}, {}, {a: '1', b: '2'}],
 		config: {skipEmptyLines: false, header: true},

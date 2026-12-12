@@ -218,10 +218,17 @@ License: MIT
 		{
 			if (!_input.length)
 				return serialize(_columns, _input, _skipEmptyLines);
-			else if (Array.isArray(_input[0]))
+
+			var firstRow = _input[0];
+			for (var i = 1; (firstRow === null || firstRow === undefined) && i < _input.length; i++)
+				firstRow = _input[i];
+			if (firstRow === null || firstRow === undefined)
+				firstRow = [];
+
+			if (Array.isArray(firstRow))
 				return serialize(null, _input, _skipEmptyLines);
-			else if (typeof _input[0] === 'object')
-				return serialize(_columns || Object.keys(_input[0]), _input, _skipEmptyLines);
+			else if (typeof firstRow === 'object')
+				return serialize(_columns || Object.keys(firstRow), _input, _skipEmptyLines);
 		}
 		else if (typeof _input === 'object')
 		{
@@ -230,17 +237,21 @@ License: MIT
 
 			if (Array.isArray(_input.data))
 			{
+				var firstDatum = _input.data[0];
+				for (var j = 1; (firstDatum === null || firstDatum === undefined) && j < _input.data.length; j++)
+					firstDatum = _input.data[j];
+
 				if (!_input.fields)
 					_input.fields = _input.meta && _input.meta.fields || _columns;
 
 				if (!_input.fields)
-					_input.fields =  Array.isArray(_input.data[0])
+					_input.fields =  Array.isArray(firstDatum)
 						? _input.fields
-						: typeof _input.data[0] === 'object'
-							? Object.keys(_input.data[0])
+						: firstDatum !== null && firstDatum !== undefined && typeof firstDatum === 'object'
+							? Object.keys(firstDatum)
 							: [];
 
-				if (!(Array.isArray(_input.data[0])) && typeof _input.data[0] !== 'object')
+				if (!(Array.isArray(firstDatum)) && firstDatum !== null && firstDatum !== undefined && typeof firstDatum !== 'object')
 					_input.data = [_input.data];	// handles input like [1,2,3] or ['asdf']
 			}
 
@@ -311,7 +322,15 @@ License: MIT
 				data = JSON.parse(data);
 
 			var hasHeader = Array.isArray(fields) && fields.length > 0;
-			var dataKeyedByField = !(Array.isArray(data[0]));
+			var dataKeyedByField = false;
+			for (var first = 0; first < data.length; first++)
+			{
+				if (data[first] !== null && data[first] !== undefined)
+				{
+					dataKeyedByField = !(Array.isArray(data[first]));
+					break;
+				}
+			}
 
 			// If there a header row, write it first
 			if (hasHeader && _writeHeader)
@@ -329,19 +348,21 @@ License: MIT
 			// Then write out the data
 			for (var row = 0; row < data.length; row++)
 			{
-				var maxCol = hasHeader ? fields.length : data[row].length;
+				var rowData = data[row] === null || data[row] === undefined ? [] : data[row];
+
+				var maxCol = hasHeader ? fields.length : rowData.length;
 
 				var emptyLine = false;
-				var nullLine = hasHeader ? Object.keys(data[row]).length === 0 : data[row].length === 0;
+				var nullLine = hasHeader ? Object.keys(rowData).length === 0 : rowData.length === 0;
 				if (skipEmptyLines && !hasHeader)
 				{
-					emptyLine = skipEmptyLines === 'greedy' ? data[row].join('').trim() === '' : data[row].length === 1 && (data[row][0] === null || data[row][0] === undefined || data[row][0].length === 0);
+					emptyLine = skipEmptyLines === 'greedy' ? rowData.join('').trim() === '' : rowData.length === 1 && (rowData[0] === null || rowData[0] === undefined || rowData[0].length === 0);
 				}
 				if (skipEmptyLines === 'greedy' && hasHeader) {
 					var line = [];
 					for (var c = 0; c < maxCol; c++) {
 						var cx = dataKeyedByField ? fields[c] : c;
-						line.push(data[row][cx]);
+						line.push(rowData[cx]);
 					}
 					emptyLine = line.join('').trim() === '';
 				}
@@ -352,7 +373,7 @@ License: MIT
 						if (col > 0 && !nullLine)
 							csv += _delimiter;
 						var colIdx = hasHeader && dataKeyedByField ? fields[col] : col;
-						csv += safe(data[row][colIdx], col);
+						csv += safe(rowData[colIdx], col);
 					}
 					if (row < data.length - 1 && (!skipEmptyLines || (maxCol > 0 && !nullLine)))
 					{
