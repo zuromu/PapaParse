@@ -369,7 +369,8 @@ License: MIT
 			if (typeof str === 'undefined' || str === null)
 				return '';
 
-			if (str.constructor === Date)
+			// A Date from another realm or a subclass is still a Date, but its constructor is not Date
+			if (Object.prototype.toString.call(str) === '[object Date]')
 			{
 				// Return empty string for invalid dates
 				if (isNaN(str.getTime()))

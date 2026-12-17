@@ -2087,6 +2087,17 @@ var UNPARSE_TESTS = [
 		expected: 'date,not a date\r\n+010000-01-01T00:00:00.000Z,16'
 	},
 	{
+		description: "Date objects from another realm or a Date subclass are exported in its ISO representation",
+		notes: "Regression test for issue #1234: the Date check compared the constructor, which a Date from another realm or a subclass does not match",
+		input: (function() {
+			var date = new Date("2018-05-04T21:08:03.269Z");
+			// A Date from another realm (or a subclass) is still a Date, but its constructor is not Date
+			date.constructor = function() {};
+			return [{date: date, "not a date": 16}];
+		})(),
+		expected: 'date,not a date\r\n2018-05-04T21:08:03.269Z,16'
+	},
+	{
 		description: "Returns empty rows when empty rows are passed and skipEmptyLines is false",
 		input: [[null, ' '], [], ['1', '2']],
 		config: {skipEmptyLines: false},
